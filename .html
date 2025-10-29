@@ -1,0 +1,211 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Inventory Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; }
+        h1 { color: #333; text-align: center; }
+        .controls { display: flex; gap: 10px; margin: 20px 0; padding: 15px; background: #f8f9fa; border-radius: 5px; }
+        input, select, button { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #28a745; color: white; border: none; cursor: pointer; }
+        button:hover { background: #218838; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #343a40; color: white; }
+        tr:hover { background: #f8f9fa; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 5px; width: 400px; }
+        .form-group { margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📦 Inventory Management</h1>
+        
+        <div class="controls">
+            <input type="text" id="search" placeholder="Search..." style="flex: 1;">
+            <select id="category">
+                <option value="">All Categories</option>
+                <option>Electronics</option>
+                <option>Furniture</option>
+                <option>Office</option>
+            </select>
+            <select id="status">
+                <option value="">All Status</option>
+                <option>active</option>
+                <option>inactive</option>
+            </select>
+            <button onclick="openAddForm()" style="background: #007bff;">➕ Add Item</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- Data will appear here -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add Form Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h3>Add New Item</h3>
+            <div class="form-group">
+                <label>Name:</label>
+                <input type="text" id="addName" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>Category:</label>
+                <select id="addCategory" style="width: 100%;">
+                    <option>Electronics</option>
+                    <option>Furniture</option>
+                    <option>Office</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Quantity:</label>
+                <input type="number" id="addQuantity" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>Price:</label>
+                <input type="number" id="addPrice" step="0.01" style="width: 100%;">
+            </div>
+            <div class="form-group">
+                <label>Status:</label>
+                <select id="addStatus" style="width: 100%;">
+                    <option>active</option>
+                    <option>inactive</option>
+                </select>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <button onclick="closeAddForm()" style="background: #6c757d;">Cancel</button>
+                <button onclick="addNewItem()" style="background: #28a745;">Add Item</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data
+        let items = [
+            { id: 1, name: "Laptop", category: "Electronics", quantity: 10, price: 999.99, status: "active" },
+            { id: 2, name: "Office Chair", category: "Furniture", quantity: 5, price: 199.99, status: "active" },
+            { id: 3, name: "Desk Lamp", category: "Furniture", quantity: 0, price: 29.99, status: "inactive" }
+        ];
+
+        // Load data when page opens
+        window.onload = function() {
+            loadTable();
+        };
+
+        // Load table data
+        function loadTable() {
+            let tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            items.forEach(item => {
+                let row = `<tr>
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${item.price}</td>
+                    <td>${item.status}</td>
+                    <td>
+                        <button onclick="deleteItem(${item.id})" style="background: #dc3545; padding: 5px 10px;">Delete</button>
+                    </td>
+                </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        // Open add form
+        function openAddForm() {
+            document.getElementById('addModal').style.display = 'flex';
+        }
+
+        // Close add form
+        function closeAddForm() {
+            document.getElementById('addModal').style.display = 'none';
+        }
+
+        // Add new item
+        function addNewItem() {
+            let name = document.getElementById('addName').value;
+            let category = document.getElementById('addCategory').value;
+            let quantity = document.getElementById('addQuantity').value;
+            let price = document.getElementById('addPrice').value;
+            let status = document.getElementById('addStatus').value;
+            
+            if (name && category && quantity && price) {
+                let newItem = {
+                    id: items.length + 1,
+                    name: name,
+                    category: category,
+                    quantity: parseInt(quantity),
+                    price: parseFloat(price),
+                    status: status
+                };
+                
+                items.push(newItem);
+                loadTable();
+                closeAddForm();
+                
+                // Clear form
+                document.getElementById('addName').value = '';
+                document.getElementById('addQuantity').value = '';
+                document.getElementById('addPrice').value = '';
+                
+                alert('Item added successfully!');
+            } else {
+                alert('Please fill all fields!');
+            }
+        }
+
+        // Delete item
+        function deleteItem(id) {
+            if (confirm('Delete this item?')) {
+                items = items.filter(item => item.id !== id);
+                loadTable();
+            }
+        }
+
+        // Search and filter
+        document.getElementById('search').addEventListener('input', function() {
+            let search = this.value.toLowerCase();
+            let filtered = items.filter(item => 
+                item.name.toLowerCase().includes(search)
+            );
+            displayFiltered(filtered);
+        });
+
+        function displayFiltered(filteredItems) {
+            let tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            filteredItems.forEach(item => {
+                let row = `<tr>
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${item.price}</td>
+                    <td>${item.status}</td>
+                    <td>
+                        <button onclick="deleteItem(${item.id})" style="background: #dc3545; padding: 5px 10px;">Delete</button>
+                    </td>
+                </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f3f4f6; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { margin-bottom: 20px; text-align: center; }
+        .header h1 { font-size: 2rem; color: #1f2937; }
+        
+        .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+        .controls input, .controls select, .controls button { 
+            padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; 
+        }
+        .controls button { background: #3b82f6; color: white; cursor: pointer; border: none; }
+        .controls button:hover { background: #2563eb; }
+        .add-btn { background: #10b981 !important; }
+        
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f9fafb; font-weight: 600; }
+        
+        .status-active { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 12px; font-size: 0.875rem; }
+        .status-inactive { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 12px; font-size: 0.875rem; }
+        
+        .actions { display: flex; gap: 8px; }
+        .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.875rem; color: white; }
+        .edit-btn { background: #3b82f6; }
+        .delete-btn { background: #ef4444; }
+        .toggle-btn { background: #8b5cf6; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 50px auto; padding: 20px; border-radius: 8px; width: 400px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; }
+        .form-group input { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 4px; }
+        .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        
+        .message { padding: 10px; border-radius: 4px; margin-bottom: 15px; text-align: center; display: none; }
+        .success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 Inventory Management System</h1>
+            <p>Simple standalone inventory manager</p>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="search" placeholder="Search items..." onkeyup="filterItems()">
+            <select id="category" onchange="filterItems()">
+                <option value="">All Categories</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Furniture">Furniture</option>
+                <option value="Office">Office Supplies</option>
+            </select>
+            <select id="status" onchange="filterItems()">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+            <button class="add-btn" onclick="showAddForm()">➕ Add New Item</button>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryTable">
+                <!-- Items will be loaded here -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add/Edit Form -->
+    <div id="formModal" class="modal">
+        <div class="modal-content">
+            <h3 id="formTitle">Add New Item</h3>
+            <form id="itemForm" onsubmit="saveItem(event)">
+                <div class="form-group">
+                    <label>Item Name *</label>
+                    <input type="text" id="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label>Category *</label>
+                    <select id="itemCategory" required>
+                        <option value="">Select Category</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Furniture">Furniture</option>
+                        <option value="Office">Office Supplies</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity *</label>
+                    <input type="number" id="itemQuantity" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Price ($) *</label>
+                    <input type="number" id="itemPrice" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="itemStatus">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" onclick="hideForm()">Cancel</button>
+                    <button type="submit">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Sample inventory data
+        let inventory = [
+            { id: 1, name: "Laptop", category: "Electronics", quantity: 10, price: 999.99, status: "active" },
+            { id: 2, name: "Office Chair", category: "Furniture", quantity: 5, price: 199.99, status: "active" },
+            { id: 3, name: "Desk Lamp", category: "Furniture", quantity: 0, price: 29.99, status: "inactive" },
+            { id: 4, name: "Notebook", category: "Office", quantity: 50, price: 2.99, status: "active" },
+            { id: 5, name: "Monitor", category: "Electronics", quantity: 8, price: 299.99, status: "active" }
+        ];
+
+        let editingId = null;
+
+        // Load inventory when page loads
+        document.addEventListener('DOMContentLoaded', loadInventory);
+
+        function loadInventory() {
+            displayInventory(inventory);
+        }
+
+        function displayInventory(items) {
+            const table = document.getElementById('inventoryTable');
+            table.innerHTML = '';
+
+            if (items.length === 0) {
+                table.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px; color: #6b7280;">No items found</td></tr>';
+                return;
+            }
+
+            items.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td>${item.quantity}</td>
+                    <td>$${item.price.toFixed(2)}</td>
+                    <td><span class="status-${item.status}">${item.status}</span></td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn toggle-btn" onclick="toggleStatus(${item.id})">Toggle</button>
+                            <button class="btn edit-btn" onclick="editItem(${item.id})">Edit</button>
+                            <button class="btn delete-btn" onclick="deleteItem(${item.id})">Delete</button>
+                        </div>
+                    </td>
+                `;
+                table.appendChild(row);
+            });
+        }
+
+        function filterItems() {
+            const search = document.getElementById('search').value.toLowerCase();
+            const category = document.getElementById('category').value;
+            const status = document.getElementById('status').value;
+
+            const filtered = inventory.filter(item => {
+                const matchesSearch = item.name.toLowerCase().includes(search);
+                const matchesCategory = !category || item.category === category;
+                const matchesStatus = !status || item.status === status;
+                
+                return matchesSearch && matchesCategory && matchesStatus;
+            });
+
+            displayInventory(filtered);
+        }
+
+        function showAddForm() {
+            editingId = null;
+            document.getElementById('formTitle').textContent = 'Add New Item';
+            document.getElementById('itemForm').reset();
+            document.getElementById('formModal').style.display = 'block';
+        }
+
+        function editItem(id) {
+            const item = inventory.find(i => i.id === id);
+            if (item) {
+                editingId = id;
+                document.getElementById('formTitle').textContent = 'Edit Item';
+                document.getElementById('itemName').value = item.name;
+                document.getElementById('itemCategory').value = item.category;
+                document.getElementById('itemQuantity').value = item.quantity;
+                document.getElementById('itemPrice').value = item.price;
+                document.getElementById('itemStatus').value = item.status;
+                document.getElementById('formModal').style.display = 'block';
+            }
+        }
+
+        function hideForm() {
+            document.getElementById('formModal').style.display = 'none';
+        }
+
+        function saveItem(event) {
+            event.preventDefault();
+            
+            const newItem = {
+                name: document.getElementById('itemName').value,
+                category: document.getElementById('itemCategory').value,
+                quantity: parseInt(document.getElementById('itemQuantity').value),
+                price: parseFloat(document.getElementById('itemPrice').value),
+                status: document.getElementById('itemStatus').value
+            };
+
+            if (editingId) {
+                // Update existing item
+                const index = inventory.findIndex(i => i.id === editingId);
+                inventory[index] = { ...inventory[index], ...newItem };
+                showMessage('Item updated successfully!', 'success');
+            } else {
+                // Add new item
+                const newId = Math.max(...inventory.map(i => i.id)) + 1;
+                inventory.push({ id: newId, ...newItem });
+                showMessage('Item added successfully!', 'success');
+            }
+
+            hideForm();
+            loadInventory();
+        }
+
+        function toggleStatus(id) {
+            const item = inventory.find(i => i.id === id);
+            if (item) {
+                item.status = item.status === 'active' ? 'inactive' : 'active';
+                loadInventory();
+                showMessage('Status updated!', 'success');
+            }
+        }
+
+        function deleteItem(id) {
+            if (confirm('Are you sure you want to delete this item?')) {
+                inventory = inventory.filter(item => item.id !== id);
+                loadInventory();
+                showMessage('Item deleted successfully!', 'success');
+            }
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('formModal');
+            if (event.target === modal) {
+                hideForm();
+            }
+        }
+    </script>
+</body>
+</html>
